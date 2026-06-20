@@ -1,0 +1,66 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int vibrationPin = A0;
+const int buzzerPin    = 8;
+const int greenLedPin  = 9;
+const int redLedPin    = 10;
+
+const int mildThreshold   = 200;
+const int strongThreshold = 500;
+
+void setup() {
+  pinMode(vibrationPin, INPUT);
+  pinMode(buzzerPin, OUTPUT);
+  pinMode(greenLedPin, OUTPUT);
+  pinMode(redLedPin, OUTPUT);
+
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  lcd.setCursor(0,0);
+  lcd.print("Earthquake Alert");
+
+  Serial.begin(9600); // For waveform output
+}
+
+void loop() {
+  int sensorValue = analogRead(vibrationPin);
+
+  // Reset outputs
+  digitalWrite(buzzerPin, LOW);
+  digitalWrite(greenLedPin, LOW);
+  digitalWrite(redLedPin, LOW);
+
+  // Serial Plotter waveform
+  Serial.println(sensorValue);
+
+  // LCD pseudo-wave visualization
+  lcd.clear();
+  lcd.setCursor(0,0);
+
+  // Map sensor value to wave height (0–15 chars)
+  int waveLength = map(sensorValue, 0, 1023, 0, 15);
+  for (int i = 0; i < waveLength; i++) {
+    lcd.print("~"); // wave character
+  }
+
+  // Alerts
+  if (sensorValue > strongThreshold) {
+    digitalWrite(buzzerPin, HIGH);
+    digitalWrite(redLedPin, HIGH);
+    lcd.setCursor(0,1);
+    lcd.print("Strong Tremor!");
+  } else if (sensorValue > mildThreshold) {
+    digitalWrite(greenLedPin, HIGH);
+    lcd.setCursor(0,1);
+    lcd.print("Mild Tremor");
+  } else {
+    lcd.setCursor(0,1);
+    lcd.print("Stable");
+  }
+
+  delay(150);
+}
